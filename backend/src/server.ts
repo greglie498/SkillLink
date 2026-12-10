@@ -1,7 +1,6 @@
 import 'dotenv/config';
 import express, { type Request, type Response, type NextFunction } from 'express';
 import cors from 'cors';
-import { Prisma } from '@prisma/client';
 import skillsRouter from './routes/skills';
 import opportunitiesRouter from './routes/opportunities';
 import applicationsRouter from './routes/application';
@@ -38,9 +37,10 @@ app.use('/api/admin', adminRouter)
 
 // Central error handler (must have 4 params)
 app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
-    if (err instanceof Prisma.PrismaClientKnownRequestError) {
-        if (err.code === 'P2002') return res.status(409).json({ message: 'That record already exists. '});
-        if (err.code === 'P2003') return res.status(400).json({ message: 'A referenced record does not exist. '});
+    if (typeof err === 'object' && err !== null && 'code' in err) {
+        const code = (err as { code?: unknown }).code;
+        if (code === 'P2002') return res.status(409).json({ message: 'That record already exists. '});
+        if (code === 'P2003') return res.status(400).json({ message: 'A referenced record does not exist. '});
     }
     // Client errors from middleware (malformed JSON,  body  too large)
     const status = (err as  { status?: number})  ?.status;
@@ -52,5 +52,12 @@ app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
     res.status(500).json({ message: 'Something went wrong on the server. '});
 });
 
-const port = Number(process.env.PORT ?? 4000);
-app.listen(port, () => console.log(`API running on http://localhost:${port}`));
+if (process.env.VERCEL !== '1') {
+  const port = Number(process.env.PORT ?? 4000);
+
+  app.listen(port, () => {
+    console.log(`API running on http://localhost:${port}`);
+  });
+}
+
+export default app;

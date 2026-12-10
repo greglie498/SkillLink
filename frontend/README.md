@@ -1,54 +1,79 @@
-## Getting Started
+# SkillLink Kenya: Frontend
+
+The web application for SkillLink Kenya, built with React, TypeScript, Vite and Tailwind CSS. It talks to the REST API in `../backend`.
+
+## Setup
 
 1. Install dependencies: `npm install`
-2. Copy `.env.example` to `.env.local` (sets the API URL)
-3. Start the backend first (see `backend/README.md`), then start the dev server: `npm run dev` (runs on http://localhost:5173)
-4. Type check: `npx tsc --noEmit`
-5. Production build: `npm run build`
+2. Copy `.env.example` to `.env.local` (it sets the API address)
+3. Start the API first (see `../backend/README.md`), then start the app: `npm run dev` (http://localhost:5173)
 
-Seeded demo accounts (password `Password123`): `jane@example.com` (talent), `owner@nairobicrafts.test` (business).
-
-## Current Status
-
-This is a work in progress for the SWE 4900A capstone.
-
-| Area | Status |
+| Command | What it does |
 |---|---|
-| Landing page | Built |
-| Register / Login | Connected to the API (JWT session, server-side validation errors shown in the form) |
-| Route protection and logout | Built (usability gate; the API enforces real access control) |
-| Browse opportunities (search + skill filter) | Connected to the API |
-| Opportunity details | Connected to the API |
-| Talent profile (update, add and remove skills) | Connected to the API |
-| Talent dashboard | Latest opportunities from the API; profile completion and applications are still mock data |
-| Apply for opportunity, applications, projects | Not started |
-| Business and admin screens | Not started |
+| `npm run dev` | Starts the development server |
+| `npm run build` | Type-checks and builds for production |
+| `npx tsc --noEmit` | Type-checks the code |
+
+## Environment
+
+| Variable | Purpose |
+|---|---|
+| `VITE_API_URL` | Base address of the API. Default `http://localhost:4000/api` |
+
+Vite reads this file only when it starts, so restart `npm run dev` after changing it. The backend's `FRONTEND_ORIGIN` must match the address the app runs on.
+
+## Static assets
+
+Place these in `public/`:
+
+- `logo.png`: the SkillLink logo, used in the sidebar, the top navigation and the browser tab
+- `hero.svg`: the landing page background
 
 ## Routes
 
-| Path | Page | Login required |
+| Path | Page | Access |
 |---|---|---|
-| `/` | Landing page | No |
-| `/login` | Login | No |
-| `/register` | Register (Talent or Business) | No |
-| `/dashboard` | Talent dashboard | Yes |
-| `/opportunities` | Browse opportunities | Yes |
-| `/opportunities/:id` | Opportunity details | Yes |
-| `/profile` | Edit talent profile | Yes |
+| `/` | Landing page | Public |
+| `/login`, `/register` | Log in, create a Talent or Business account | Public |
+| `/dashboard` | Talent dashboard | Talent |
+| `/opportunities`, `/opportunities/:id`, `/opportunities/:id/apply` | Browse, details and apply | Talent |
+| `/applications` | My applications | Talent |
+| `/projects`, `/projects/:id` | Projects, with the stepper and feedback | Talent |
+| `/profile` | Profile, skills, education, portfolio and reviews | Talent |
+| `/business` | Business dashboard | Business |
+| `/business/opportunities/new` | Create an opportunity | Business |
+| `/business/opportunities/:id/applicants` | Ranked applicants and decisions | Business |
+| `/business/projects`, `/business/projects/:id` | Projects, with the stepper and feedback | Business |
+| `/business/reports` | Hiring report | Business |
+| `/business/profile` | Business profile, verification and reviews | Business |
+| `/notifications` | Notifications | Talent and Business |
+| `/admin` | Administrator dashboard and date-range report | Administrator |
+| `/admin/users`, `/admin/verification`, `/admin/opportunities` | Users, verification queue, moderation | Administrator |
+| `/admin/skills`, `/admin/analytics`, `/admin/audit` | Skills catalogue, analytics, audit log | Administrator |
 
-## Project Structure
+Route guards redirect users to the right area for their role. They only guide navigation. The API enforces access.
+
+## Project structure
 
 ```
 src/
-  components/   Reusable UI (Sidebar, TopNav, OpportunityCard, FormField, SkillsInput, RequireAuth, ...)
+  components/   Shared UI: Sidebar, TopNav, Logo, Icon, cards, forms, badges, panels
   pages/        One file per route
-  lib/          API client (api.ts), session helpers (auth.ts), API-to-UI mappers (opportunities.ts)
-  data/         Mock data for parts not yet connected to the API
-  utils/        Shared helpers, including form validation
+  lib/          API client (api.ts), session helpers (auth.ts) and API-to-UI mappers and types
+  utils/        Shared form validation helpers
+  data/         The Opportunity type used by the cards
 ```
+
+## Design system
+
+- Font: Inter
+- Colours (defined as Tailwind tokens in `tailwind.config.js`): coral `#FF6B4A` for actions, dark slate `#2D3142` for navigation, deep slate `#1E2130`, surface `#F7F7F9`, border `#E4E4E9`, plus success, warning, error and info colours
+- Spacing on an 8px grid, 16px card radius, soft layered shadows
+- Reusable `.btn`, `.btn-primary`, `.btn-secondary`, `.btn-danger`, `.field` and `.field-label` classes in `src/index.css`
 
 ## Notes
 
-- Client-side validation is for quick feedback only. The backend re-validates every request.
-- The session token is kept in `localStorage`. This is simple but readable by any script on the page, so a cross-site scripting bug would expose it. HttpOnly cookies are the stronger option and a candidate for the security phase.
-- Messaging, payments, and other later-phase features are designed in the wireframes but are not part of this MVP build.
+- Client-side validation gives quick feedback. The API validates every request again.
+- The login token is kept in `localStorage`. It is simple, but a script injected into the page could read it, so HttpOnly cookies with refresh tokens are the stronger option for production.
+- Use one login per browser profile when testing several roles. The session is shared between tabs, so use a private window or another browser for a second role.
+- Logo and hero images are served from `public/`.
